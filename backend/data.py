@@ -21,4 +21,5 @@ def validate(data):
             if not (0 <= quantity < 1e12 and 0 <= price < 1e12):
                 raise ValueError('Invalid quantity or price')
             row.update(symbol=symbol, quantity=quantity, reported_market_price=price)
+    data['snapshots'] = sorted(snapshots, key=lambda s: s['date'])
     return data
