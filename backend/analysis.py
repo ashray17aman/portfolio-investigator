@@ -15,5 +15,11 @@ def investigate(data):
         total = sum(row['quantity'] * row['reported_market_price'] for row in snapshot['rows'])
         totals.append({'date': snapshot['date'], 'value': round(total, 2)})
     before, after = snapshots[-2:]
-    return {'totals': totals, 'changes': holding_changes(before, after),
-            'period': [before['date'], after['date']]}
+    changes = holding_changes(before, after)
+    nodes = [
+        {'id': 'load', 'title': 'Validate snapshots', 'detail': f"Loaded {len(snapshots)} snapshots at commit {data.get('commit', 'demo')}.", 'category': 'input'},
+        {'id': 'values', 'title': 'Calculate snapshot values', 'detail': 'Quantity × reported price for each holding.', 'category': 'calculation'},
+        {'id': 'changes', 'title': 'Compare holdings', 'detail': 'Compare holding values between the two latest snapshots.', 'category': 'calculation'},
+        {'id': 'research', 'title': 'Market research', 'detail': 'Not connected. Sector comparison and web research require data providers.', 'category': 'placeholder'},
+    ]
+    return {'totals': totals, 'changes': changes, 'nodes': nodes, 'period': [before['date'], after['date']], 'quality': 'Snapshot value changes include purchases and sales. They are not investment returns or performance attribution.', 'agent': 'Scripted placeholder; Claude Agent SDK is not connected.'}
