@@ -8,9 +8,14 @@ from analysis import investigate
 from data import validate
 
 ROOT = Path(__file__).resolve().parent.parent
-
+DEFAULT_QUESTION = 'Compare the uploaded snapshots, identify the largest changes, and research relevant public context.'
 
 def parse_investigation(body):
+    if not isinstance(body, dict):
+        raise ValueError('Expected a JSON object.')
+    question = body.get('question', '')
+    if not isinstance(question, str) or len(question) > 4000:
+        raise ValueError('Enter a question with at most 4,000 characters.')
     content = body.get('csv')
     if not isinstance(content, str):
         raise ValueError('Provide CSV text')
@@ -19,7 +24,7 @@ def parse_investigation(body):
     for row in reader:
         grouped.setdefault(row['snapshot_date'], []).append(row)
     snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
-    return validate({'snapshots': snapshots}), ''
+    return validate({'snapshots': snapshots}), question.strip() or DEFAULT_QUESTION
 
 
 class Handler(BaseHTTPRequestHandler):
