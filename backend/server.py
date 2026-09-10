@@ -16,13 +16,16 @@ def parse_investigation(body):
     question = body.get('question', '')
     if not isinstance(question, str) or len(question) > 4000:
         raise ValueError('Enter a question with at most 4,000 characters.')
-    content = body.get('csv')
-    if not isinstance(content, str):
-        raise ValueError('Provide CSV text')
-    reader = csv.DictReader(io.StringIO(content))
+    files = body.get('files')
+    if not isinstance(files, list) or not 1 <= len(files) <= 10:
+        raise ValueError('Choose 1 to 10 CSV files.')
     grouped = {}
-    for row in reader:
-        grouped.setdefault(row['snapshot_date'], []).append(row)
+    for content in files:
+        if not isinstance(content, str):
+            raise ValueError('Provide CSV text')
+        reader = csv.DictReader(io.StringIO(content))
+        for row in reader:
+            grouped.setdefault(row['snapshot_date'], []).append(row)
     snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
     return validate({'snapshots': snapshots}), question.strip() or DEFAULT_QUESTION
 
