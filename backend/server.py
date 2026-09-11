@@ -21,10 +21,12 @@ def parse_investigation(body):
         raise ValueError('Choose 1 to 10 CSV files.')
     grouped = {}
     for content in files:
-        if not isinstance(content, str):
-            raise ValueError('Provide CSV text')
+        if not isinstance(content, str) or len(content.encode('utf-8')) > 1000000:
+            raise ValueError('Each CSV must be at most 1 MB.')
         reader = csv.DictReader(io.StringIO(content))
-        for row in reader:
+        for index, row in enumerate(reader, start=1):
+            if index > 5000:
+                raise ValueError('Each CSV must contain at most 5,000 rows.')
             grouped.setdefault(row['snapshot_date'], []).append(row)
     snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
     return validate({'snapshots': snapshots}), question.strip() or DEFAULT_QUESTION
