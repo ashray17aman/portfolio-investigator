@@ -23,10 +23,15 @@ def parse_investigation(body):
     for content in files:
         if not isinstance(content, str) or len(content.encode('utf-8')) > 1000000:
             raise ValueError('Each CSV must be at most 1 MB.')
-        reader = csv.DictReader(io.StringIO(content))
+        reader = csv.DictReader(io.StringIO(content.lstrip('\ufeff')), strict=True)
+        required = {'snapshot_date', 'symbol', 'quantity', 'reported_market_price', 'currency'}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError('Missing CSV columns. Use the portfolio CSV template.')
         for index, row in enumerate(reader, start=1):
             if index > 5000:
                 raise ValueError('Each CSV must contain at most 5,000 rows.')
+            if None in row or None in row.values():
+                raise ValueError(f'CSV data row {index} has the wrong number of columns.')
             grouped.setdefault(row['snapshot_date'], []).append(row)
     snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
     return validate({'snapshots': snapshots}), question.strip() or DEFAULT_QUESTION
