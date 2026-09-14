@@ -21,6 +21,7 @@ def parse_investigation(body):
         raise ValueError('Choose 1 to 10 CSV files.')
     grouped = {}
     transactions = []
+    synthetic = False
     for content in files:
         if not isinstance(content, str) or len(content.encode('utf-8')) > 1000000:
             raise ValueError('Each CSV must be at most 1 MB.')
@@ -33,6 +34,8 @@ def parse_investigation(body):
                 raise ValueError('Each CSV must contain at most 5,000 rows.')
             if None in row or None in row.values():
                 raise ValueError(f'CSV data row {index} has the wrong number of columns.')
+            if row.get('data_source') == 'synthetic':
+                synthetic = True
             kind = (row.get('record_type') or 'HOLDING').strip().upper()
             if kind == 'HOLDING':
                 grouped.setdefault(row['snapshot_date'], []).append(row)
@@ -41,7 +44,7 @@ def parse_investigation(body):
             else:
                 raise ValueError(f'Unknown record type in CSV data row {index}.')
     snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
-    return validate({'snapshots': snapshots, 'transactions': transactions}), question.strip() or DEFAULT_QUESTION
+    return validate({'snapshots': snapshots, 'transactions': transactions, 'synthetic': synthetic}), question.strip() or DEFAULT_QUESTION
 
 
 class Handler(BaseHTTPRequestHandler):
