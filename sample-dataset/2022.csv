@@ -1,0 +1,7 @@
+record_type,snapshot_date,date,type,symbol,quantity,reported_market_price,price,currency,data_source
+HOLDING,2022-12-31,,,TATAMOTORS,120,255,,INR,synthetic
+HOLDING,2022-12-31,,,MARUTI,12,6900,,INR,synthetic
+HOLDING,2022-12-31,,,HDFCBANK,50,1310,,INR,synthetic
+HOLDING,2022-12-31,,,BAJAJ-AUTO,8,3400,,INR,synthetic
+HOLDING,2022-12-31,,,INFY,20,1280,,INR,synthetic
+TRANSACTION,,2022-06-10,BUY,MARUTI,2,,8000,INR,synthetic
