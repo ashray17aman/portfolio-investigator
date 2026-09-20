@@ -17,6 +17,11 @@ def parse_investigation(body):
     if not isinstance(question, str) or len(question) > 4000:
         raise ValueError('Enter a question with at most 4,000 characters.')
     files = body.get('files')
+    if body.get('demo') and not files:
+        files = [
+            path.read_text(encoding='utf-8')
+            for path in sorted((ROOT / 'sample-dataset').glob('*.csv'))
+        ]
     if not isinstance(files, list) or not 1 <= len(files) <= 10:
         raise ValueError('Choose 1 to 10 CSV files.')
     grouped = {}
