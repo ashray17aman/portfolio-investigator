@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -76,4 +77,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    ThreadingHTTPServer(('127.0.0.1', 8000), Handler).serve_forever()
+    port = int(os.getenv('PORTFOLIO_BACKEND_PORT', '8000'))
+    with ThreadingHTTPServer(('127.0.0.1', port), Handler) as server:
+        print(f'Backend listening on http://127.0.0.1:{port}', flush=True)
+        server.serve_forever()
