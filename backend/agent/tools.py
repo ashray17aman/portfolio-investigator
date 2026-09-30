@@ -14,9 +14,26 @@ def make_tools(data, trace, run_id):
     async def get_portfolio_summary(args):
         return record('get_portfolio_summary', {'totals': result['totals'], 'quality': result['quality']})
 
-    @tool('compare_holdings', 'Compare the latest uploaded holdings snapshots.', {})
+    @tool('compare_holdings', 'Compare two uploaded snapshots. Omit dates for the latest period. Returns snapshot value changes split into opening quantity × price change and quantity change × closing price. Entries and exits are allocated to quantity. The breakdown does not measure trade profit or return.', {
+        'type': 'object',
+        'properties': {'start_date': {'type': 'string'}, 'end_date': {'type': 'string'}},
+    })
     async def compare_holdings(args):
-        before, after = data['snapshots'][-2:]
-        return record('compare_holdings', {'period': result['period'], 'changes': holding_changes(before, after)})
+        def compare():
+            start, end = result['period']
+            start = args.get('start_date') or start
+            end = args.get('end_date') or end
+            snapshots = {snapshot['date']: snapshot for snapshot in data['snapshots']}
+            if start not in snapshots or end not in snapshots or start >= end:
+                raise ValueError('Use two uploaded snapshot dates in chronological order.')
+            changes = holding_changes(snapshots[start], snapshots[end])
+            return {
+                'period': [start, end],
+                'changes': changes,
+                'price_effect_total': round(sum(row['price_effect'] for row in changes), 2),
+                'quantity_effect_total': round(sum(row['quantity_effect'] for row in changes), 2),
+                'quality': result['quality'],
+            }
+        return record('compare_holdings', compare())
 
     return create_sdk_mcp_server('portfolio', '1.0.0', [get_portfolio_summary, compare_holdings])
