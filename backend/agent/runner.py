@@ -16,7 +16,7 @@ async def run_agent(data, question):
     trace = []
     options = ClaudeAgentOptions(system_prompt=prompt, tools=[], setting_sources=[],
                                  mcp_servers={'portfolio': make_tools(data, trace, '')},
-                                 allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings'],
+                                 allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings', 'mcp__portfolio__get_transactions'],
                                  extra_args={'no-session-persistence': None},
                                  max_turns=12, model=os.getenv('CLAUDE_MODEL') or None)
     async with ClaudeSDKClient(options=options) as client:
