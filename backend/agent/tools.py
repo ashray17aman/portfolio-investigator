@@ -42,8 +42,14 @@ def make_tools(data, trace, run_id):
 
     @tool('get_transactions', 'List uploaded buy and sell transactions. Sample figures may be synthetic.', {})
     async def get_transactions(args):
-        rows = [{key: row.get(key) for key in ('date', 'type', 'symbol', 'quantity', 'price', 'currency')}
-                for row in data.get('transactions', [])]
-        return record('get_transactions', {'transactions': rows})
+        def transactions():
+            rows = []
+            for row in data.get('transactions', []):
+                trade = {key: row.get(key) for key in ('date', 'type', 'symbol', 'quantity', 'price', 'currency')}
+                if trade['type'] in ('BUY', 'SELL') and trade['quantity'] and trade['price']:
+                    trade['gross_trade_value'] = round(float(trade['quantity']) * float(trade['price']), 2)
+                rows.append(trade)
+            return {'transactions': rows}
+        return record('get_transactions', transactions())
 
     return create_sdk_mcp_server('portfolio', '1.0.0', [get_portfolio_summary, compare_holdings, get_holdings, get_transactions])
