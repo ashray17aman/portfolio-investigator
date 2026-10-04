@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import io
 import json
@@ -53,6 +54,15 @@ def parse_investigation(body):
     return validate({'snapshots': snapshots, 'transactions': transactions, 'synthetic': synthetic}), question.strip() or DEFAULT_QUESTION
 
 
+def run_investigation(data, question):
+    from agent.runner import run_agent
+
+    result = investigate(data)
+    result.update(asyncio.run(run_agent(data, question)))
+    result['agent'] = 'Claude Agent SDK'
+    return result
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != '/api/investigate':
@@ -62,10 +72,22 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= 62000000:
                 raise ValueError('Request too large')
-            data, _ = parse_investigation(json.loads(self.rfile.read(length)))
-            self.respond(200, investigate(data))
+            data, question = parse_investigation(json.loads(self.rfile.read(length)))
         except (ValueError, KeyError, csv.Error) as exc:
             self.respond(400, {'error': str(exc)})
+            return
+        try:
+            self.respond(200, run_investigation(data, question))
+        except Exception as exc:
+            self.respond(502, {'error': self.agent_error(exc)})
+
+    @staticmethod
+    def agent_error(exc):
+        if isinstance(exc, ValueError) and str(exc).startswith('Set ANTHROPIC_API_KEY'):
+            return str(exc)
+        if isinstance(exc, RuntimeError) and str(exc).startswith('Claude investigation failed'):
+            return str(exc)
+        return 'The agent could not finish. Check the backend configuration and investigation log.'
 
     def respond(self, status, payload):
         content = json.dumps(payload).encode()
