@@ -10,3 +10,9 @@ The CSV fixture shows the corresponding column layout for file imports.
 
 Start the local API with `python backend/server.py`. The `/api/investigate`
 endpoint accepts a JSON body with CSV text in `files`, or `demo: true`.
+
+## Claude analysis
+
+Install `backend/requirements.txt` and configure `backend/.env` using the example.
+The investigation sends portfolio information to Anthropic. Use synthetic data
+when exploring the tool. Market research depends on Web Search access.
