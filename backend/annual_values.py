@@ -3,9 +3,17 @@ from datetime import date
 
 
 def calculate_annual_values(snapshots):
+    if not snapshots:
+        raise ValueError('At least one snapshot is required')
     annual = []
+    seen = set()
     for snapshot in snapshots:
         day = date.fromisoformat(snapshot['date'])
+        if day.year in seen:
+            raise ValueError('Provide only one snapshot per year')
+        seen.add(day.year)
+        if not snapshot['holdings']:
+            raise ValueError('A snapshot must contain holdings')
         total = sum(float(row['quantity']) * float(row['price']) for row in snapshot['holdings'])
         annual.append({'date': day, 'total': total})
     annual.sort(key=lambda item: item['date'])
