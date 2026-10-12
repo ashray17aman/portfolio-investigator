@@ -1,5 +1,16 @@
 """Calculate holdings values from annual portfolio snapshots."""
 from datetime import date
+from decimal import Decimal, InvalidOperation
+
+
+def number(value):
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError('Amounts must be finite numbers') from None
+    if not result.is_finite():
+        raise ValueError('Amounts must be finite numbers')
+    return result
 
 
 def calculate_annual_values(snapshots):
@@ -14,7 +25,12 @@ def calculate_annual_values(snapshots):
         seen.add(day.year)
         if not snapshot['holdings']:
             raise ValueError('A snapshot must contain holdings')
-        total = sum(float(row['quantity']) * float(row['price']) for row in snapshot['holdings'])
+        total = Decimal('0')
+        for holding in snapshot['holdings']:
+            quantity, price = number(holding['quantity']), number(holding['price'])
+            if quantity < 0 or price < 0:
+                raise ValueError('Quantity and price must be nonnegative')
+            total += quantity * price
         annual.append({'date': day, 'total': total})
     annual.sort(key=lambda item: item['date'])
     output = []
@@ -22,6 +38,7 @@ def calculate_annual_values(snapshots):
         previous = annual[i - 1] if i else None
         change = item['total'] - previous['total'] if previous else None
         pct = change / previous['total'] * 100 if previous and previous['total'] else None
-        output.append({'date': item['date'].isoformat(), 'holdings_value': item['total'],
-                       'value_change': change, 'value_change_percent': round(pct, 4) if pct is not None else None})
+        output.append({'date': item['date'].isoformat(), 'holdings_value': float(item['total']),
+                       'value_change': float(change) if change is not None else None,
+                       'value_change_percent': round(float(pct), 4) if pct is not None else None})
     return {'years': output}
