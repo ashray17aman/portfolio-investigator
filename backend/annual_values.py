@@ -1,6 +1,7 @@
-"""Calculate holdings values from annual portfolio snapshots."""
+"""Calculate holding values and, when complete external flows are supplied, XIRR."""
 from datetime import date
 from decimal import Decimal, InvalidOperation
+import math
 
 
 def number(value):
@@ -13,7 +14,37 @@ def number(value):
     return result
 
 
-def calculate_annual_values(snapshots):
+def xirr(flows):
+    """Solve a single-sign-change series: contributions followed by proceeds."""
+    if len(flows) < 2 or flows[0][1] >= 0:
+        return None
+    positive_seen = False
+    for _, amount in flows[1:]:
+        if amount > 0:
+            positive_seen = True
+        elif amount < 0 and positive_seen:
+            return None
+    start = flows[0][0]
+    if flows[-1][0] <= start or not any(amount > 0 for _, amount in flows[1:]):
+        return None
+    def npv(rate):
+        return sum(float(amount) / (1 + rate) ** ((day - start).days / 365.0) for day, amount in flows)
+    low, high = -0.9999, 1.0
+    while npv(high) > 0 and high < 1_000_000:
+        high *= 2
+    if npv(low) < 0 or npv(high) > 0:
+        return None
+    for _ in range(100):
+        mid = (low + high) / 2
+        if npv(mid) > 0:
+            low = mid
+        else:
+            high = mid
+    result = (low + high) / 2
+    return round(result * 100, 4) if math.isfinite(result) else None
+
+
+def calculate_annual_values(snapshots, external_cash_flows=None, cash_flows_complete=False):
     if not snapshots:
         raise ValueError('At least one snapshot is required')
     annual = []
@@ -33,12 +64,17 @@ def calculate_annual_values(snapshots):
             total += quantity * price
         annual.append({'date': day, 'total': total})
     annual.sort(key=lambda item: item['date'])
+    flows = []
+    for flow in external_cash_flows or []:
+        flows.append((date.fromisoformat(flow['date']), number(flow['amount'])))
     output = []
     for i, item in enumerate(annual):
         previous = annual[i - 1] if i else None
         change = item['total'] - previous['total'] if previous else None
         pct = change / previous['total'] * 100 if previous and previous['total'] else None
-        output.append({'date': item['date'].isoformat(), 'holdings_value': float(item['total']),
-                       'value_change': float(change) if change is not None else None,
-                       'value_change_percent': round(float(pct), 4) if pct is not None else None})
-    return {'years': output}
+        result = {'date': item['date'].isoformat(), 'holdings_value': float(item['total']),
+                  'value_change': float(change) if change is not None else None,
+                  'value_change_percent': round(float(pct), 4) if pct is not None else None,
+                  'xirr_percent': None, 'xirr_status': 'No preceding snapshot' if not previous else 'Complete dated external cash flows not supplied'}
+        output.append(result)
+    return {'years': output, 'note': 'Holdings value excludes cash and other assets. Value change is not an investment return; XIRR requires complete external cash flows and valuations including cash.'}
