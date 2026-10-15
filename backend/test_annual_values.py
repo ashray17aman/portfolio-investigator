@@ -15,6 +15,18 @@ class AnnualValuesTests(unittest.TestCase):
         self.assertEqual(years[1]['value_change_percent'], 10)
         self.assertIsNone(years[1]['xirr_percent'])
 
+    def test_xirr_with_complete_flows(self):
+        years = calculate_annual_values(self.snapshots, [], True)['years']
+        self.assertAlmostEqual(years[1]['xirr_percent'], 10, places=3)
+
+    def test_external_contribution_changes_xirr(self):
+        years = calculate_annual_values(self.snapshots, [{'date': '2024-06-01', 'amount': -100}], True)['years']
+        self.assertAlmostEqual(years[1]['xirr_percent'], 0, places=3)
+
+    def test_ambiguous_flow_is_not_guessed(self):
+        flows = [{'date': '2024-03-01', 'amount': 100}, {'date': '2024-06-01', 'amount': -100}]
+        self.assertIsNone(calculate_annual_values(self.snapshots, flows, True)['years'][1]['xirr_percent'])
+
 
 if __name__ == '__main__':
     unittest.main()

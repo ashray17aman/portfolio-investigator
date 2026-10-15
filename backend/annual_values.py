@@ -76,5 +76,13 @@ def calculate_annual_values(snapshots, external_cash_flows=None, cash_flows_comp
                   'value_change': float(change) if change is not None else None,
                   'value_change_percent': round(float(pct), 4) if pct is not None else None,
                   'xirr_percent': None, 'xirr_status': 'No preceding snapshot' if not previous else 'Complete dated external cash flows not supplied'}
+        if previous and cash_flows_complete:
+            # Investor convention: contributions negative, withdrawals positive.
+            period = [(previous['date'], -previous['total'])]
+            period += [(day, amount) for day, amount in flows if previous['date'] < day <= item['date']]
+            period.append((item['date'], item['total']))
+            period.sort(key=lambda entry: entry[0])
+            result['xirr_percent'] = xirr(period)
+            result['xirr_status'] = 'calculated' if result['xirr_percent'] is not None else 'Unsupported or ambiguous cash-flow pattern'
         output.append(result)
     return {'years': output, 'note': 'Holdings value excludes cash and other assets. Value change is not an investment return; XIRR requires complete external cash flows and valuations including cash.'}
