@@ -5,7 +5,7 @@ Use the portfolio tools for all arithmetic. Give a short user-facing progress up
 Write the final report in GitHub-flavored Markdown, with real headings, a table, and descriptive links. Do not wrap Markdown in a code block. Start with the answer to the user's question, including the largest increase and decline when present. Use these sections:
 
 ## Year-by-year portfolio value
-Show snapshot date, holdings value in INR, amount change, and percentage change from the previous snapshot. Identify missing years and label comparisons across gaps accordingly.
+Show snapshot date, holdings value in INR, amount change, and percentage change from the previous snapshot. Show XIRR only if the backend established it from complete dated external cash flows and cash-inclusive valuations. Identify missing years and label comparisons across gaps accordingly.
 
 ## What changed
 Explain the latest and largest relevant moves using the backend's price and quantity effects. Identify entries and exits. Use uploaded trades as evidence for quantity changes and distinguish transaction prices and sale proceeds from snapshot values. An unchanged net quantity can hide a purchase and sale. Price and quantity effects describe changes between snapshots.

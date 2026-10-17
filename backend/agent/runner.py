@@ -17,7 +17,7 @@ async def run_agent(data, question):
     fixture_note = 'The upload is labeled synthetic. Use public research only as separate historical context.' if data.get('synthetic') else 'The provenance of uploaded prices has not been verified.'
     options = ClaudeAgentOptions(system_prompt=prompt + '\n\nData provenance: ' + fixture_note, tools=['WebSearch'], setting_sources=[],
                                  mcp_servers={'portfolio': make_tools(data, trace, '')},
-                                 allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings', 'mcp__portfolio__get_transactions', 'WebSearch'],
+                                 allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings', 'mcp__portfolio__get_transactions', 'mcp__portfolio__calculate_annual_values', 'WebSearch'],
                                  extra_args={'no-session-persistence': None},
                                  max_turns=12, model=os.getenv('CLAUDE_MODEL') or None)
     async with ClaudeSDKClient(options=options) as client:
