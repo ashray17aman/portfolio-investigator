@@ -33,9 +33,20 @@ async def _run_agent(data, question, run_id):
                                  allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings', 'mcp__portfolio__get_transactions', 'mcp__portfolio__calculate_annual_values', 'WebSearch'],
                                  extra_args={'no-session-persistence': None},
                                  max_turns=12, model=os.getenv('CLAUDE_MODEL') or None)
+    answer = None
+    pending_text = []
+    model = os.getenv('CLAUDE_MODEL') or None
     async with ClaudeSDKClient(options=options) as client:
         await client.query(question)
         async for message in client.receive_response():
-            if isinstance(message, ResultMessage) and not message.is_error and message.result:
-                return {'report': message.result, 'nodes': trace}
-    raise RuntimeError('Claude returned no report')
+            if isinstance(message, ResultMessage):
+                metrics = {'usage': message.usage, 'cost_usd': message.total_cost_usd,
+                           'duration_ms': message.duration_ms, 'api_ms': message.duration_api_ms,
+                           'turns': message.num_turns, 'model': model}
+                log_event('finished', run_id=run_id, is_error=message.is_error, **metrics)
+                if message.is_error:
+                    raise RuntimeError(f'Claude investigation failed ({message.subtype}).')
+                answer = message.result or '\n\n'.join(pending_text)
+    if not answer:
+        raise RuntimeError('Claude returned no report')
+    return {'report': answer, 'nodes': trace, 'metrics': metrics}
