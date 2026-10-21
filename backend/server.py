@@ -1,16 +1,16 @@
+import json
 import asyncio
 import csv
 import io
-import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-
-from analysis import investigate
 from data import validate
+from analysis import investigate
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_QUESTION = 'Compare the uploaded snapshots, identify the largest changes, and research relevant public context.'
+
 
 def parse_investigation(body):
     if not isinstance(body, dict):
@@ -50,11 +50,12 @@ def parse_investigation(body):
                 transactions.append(row)
             else:
                 raise ValueError(f'Unknown record type in CSV data row {index}.')
-    snapshots = [{'date': day, 'rows': rows} for day, rows in grouped.items()]
-    return validate({'snapshots': snapshots, 'transactions': transactions, 'synthetic': synthetic}), question.strip() or DEFAULT_QUESTION
+    data = {'snapshots': [{'date': day, 'rows': rows} for day, rows in grouped.items()],
+            'transactions': transactions, 'synthetic': synthetic}
+    return validate(data), question.strip() or DEFAULT_QUESTION
 
 
-def run_investigation(data, question):
+def run_investigation(data, question, emit=None):
     from agent.runner import run_agent
 
     result = investigate(data)
@@ -65,21 +66,48 @@ def run_investigation(data, question):
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        if self.path != '/api/investigate':
+        if self.path not in ('/api/investigate', '/api/investigate/stream'):
             self.send_error(404)
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= 62000000:
                 raise ValueError('Request too large')
-            data, question = parse_investigation(json.loads(self.rfile.read(length)))
-        except (ValueError, KeyError, csv.Error) as exc:
+            body = json.loads(self.rfile.read(length))
+            data, question = parse_investigation(body)
+        except (ValueError, csv.Error) as exc:
             self.respond(400, {'error': str(exc)})
+            return
+
+        if self.path.endswith('/stream'):
+            self.stream_investigation(data, question)
             return
         try:
             self.respond(200, run_investigation(data, question))
         except Exception as exc:
             self.respond(502, {'error': self.agent_error(exc)})
+
+    def stream_investigation(self, data, question):
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+        self.end_headers()
+
+        def emit(event):
+            payload = json.dumps(event, ensure_ascii=False)
+            self.wfile.write(f'data: {payload}\n\n'.encode('utf-8'))
+            self.wfile.flush()
+
+        try:
+            emit({'type': 'status', 'title': f"Validated {len(data['snapshots'])} portfolio snapshots"})
+            result = run_investigation(data, question)
+            emit({'type': 'complete', 'result': result})
+        except ConnectionError:
+            return
+        except Exception as exc:
+            try:
+                emit({'type': 'error', 'message': self.agent_error(exc)})
+            except ConnectionError:
+                pass
 
     @staticmethod
     def agent_error(exc):
