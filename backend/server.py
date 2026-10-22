@@ -59,7 +59,7 @@ def run_investigation(data, question, emit=None):
     from agent.runner import run_agent
 
     result = investigate(data)
-    result.update(asyncio.run(run_agent(data, question)))
+    result.update(asyncio.run(run_agent(data, question, emit)))
     result['agent'] = 'Claude Agent SDK'
     return result
 
@@ -90,6 +90,8 @@ class Handler(BaseHTTPRequestHandler):
     def stream_investigation(self, data, question):
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store, no-transform')
+        self.send_header('X-Accel-Buffering', 'no')
         self.end_headers()
 
         def emit(event):
@@ -99,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             emit({'type': 'status', 'title': f"Validated {len(data['snapshots'])} portfolio snapshots"})
-            result = run_investigation(data, question)
+            result = run_investigation(data, question, emit)
             emit({'type': 'complete', 'result': result})
         except ConnectionError:
             return

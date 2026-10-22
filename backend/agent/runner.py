@@ -2,7 +2,7 @@ import os
 import uuid
 from pathlib import Path
 
-from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ResultMessage
+from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ResultMessage, StreamEvent
 from agent.tools import make_tools
 from config import load_config
 from run_log import log_event
@@ -10,35 +10,51 @@ from run_log import log_event
 HERE = Path(__file__).parent
 
 
-async def run_agent(data, question):
+async def run_agent(data, question, emit=None):
     run_id = uuid.uuid4().hex
     log_event('started', run_id=run_id, prompt=question)
     try:
-        return await _run_agent(data, question, run_id)
+        return await _run_agent(data, question, run_id, emit or (lambda event: None))
     except Exception as exc:
         log_event('failed', run_id=run_id, error_type=type(exc).__name__)
         raise
 
 
-async def _run_agent(data, question, run_id):
+async def _run_agent(data, question, run_id, emit):
     load_config()
     if not os.getenv('ANTHROPIC_API_KEY'):
         raise ValueError('Set ANTHROPIC_API_KEY in backend/.env or the backend environment.')
+    trace = []
     prompt = (HERE / 'prompt.md').read_text(encoding='utf-8')
     skill = (HERE / 'portfolio_skill.md').read_text(encoding='utf-8')
-    trace = []
-    fixture_note = 'The upload is labeled synthetic. Use public research only as separate historical context.' if data.get('synthetic') else 'The provenance of uploaded prices has not been verified.'
-    options = ClaudeAgentOptions(system_prompt=prompt + '\n\n' + skill + '\n\nData provenance: ' + fixture_note, tools=['WebSearch'], setting_sources=[],
-                                 mcp_servers={'portfolio': make_tools(data, trace, run_id)},
-                                 allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_holdings', 'mcp__portfolio__get_transactions', 'mcp__portfolio__calculate_annual_values', 'WebSearch'],
-                                 extra_args={'no-session-persistence': None},
-                                 max_turns=12, model=os.getenv('CLAUDE_MODEL') or None)
-    answer = None
-    pending_text = []
     model = os.getenv('CLAUDE_MODEL') or None
+    fixture_note = 'The upload is labeled synthetic. Use public research only as separate historical context.' if data.get('synthetic') else 'The provenance of uploaded prices has not been verified.'
+    emit({'type': 'skill', 'title': 'Portfolio investigation procedure loaded',
+          'detail': 'The backend included the procedure in Claude’s system prompt.'})
+    options = ClaudeAgentOptions(
+        system_prompt=prompt + '\n\n' + skill + '\n\nData provenance: ' + fixture_note,
+        mcp_servers={'portfolio': make_tools(data, trace, run_id)},
+        allowed_tools=['mcp__portfolio__get_portfolio_summary', 'mcp__portfolio__compare_holdings', 'mcp__portfolio__get_transactions', 'mcp__portfolio__get_holdings', 'mcp__portfolio__calculate_annual_values', 'WebSearch'],
+        tools=['WebSearch'],
+        permission_mode='acceptEdits',
+        setting_sources=[],
+        include_partial_messages=True,
+        extra_args={'no-session-persistence': None},
+        max_turns=12,
+        model=model,
+    )
+    answer = None
+    tool_names = {}
+    pending_text = []
+    emit({'type': 'status', 'title': 'Waiting for Claude'})
     async with ClaudeSDKClient(options=options) as client:
         await client.query(question)
         async for message in client.receive_response():
+            if isinstance(message, StreamEvent):
+                event = message.event
+                if event.get('type') == 'message_start':
+                    emit({'type': 'status', 'title': 'Claude is working'})
+                continue
             if isinstance(message, ResultMessage):
                 metrics = {'usage': message.usage, 'cost_usd': message.total_cost_usd,
                            'duration_ms': message.duration_ms, 'api_ms': message.duration_api_ms,
