@@ -55,6 +55,19 @@ async def _run_agent(data, question, run_id, emit):
                 if event.get('type') == 'message_start':
                     emit({'type': 'status', 'title': 'Claude is working'})
                 continue
+            blocks = getattr(message, 'content', [])
+            for block in blocks if isinstance(blocks, list) else []:
+                if getattr(block, 'text', None):
+                    pending_text.append(block.text)
+                if getattr(block, 'name', None) and getattr(block, 'id', None):
+                    for message_text in pending_text:
+                        emit({'type': 'message', 'title': 'Claude', 'detail': message_text})
+                    pending_text.clear()
+                    name = block.name.removeprefix('mcp__portfolio__')
+                    tool_names[block.id] = name
+                    emit({'type': 'tool_call', 'title': name, 'detail': block.input, 'call_id': block.id})
+                if getattr(block, 'name', None) == 'WebSearch':
+                    trace.append({'id': str(len(trace) + 1), 'title': 'WebSearch', 'category': 'search', 'detail': str(getattr(block, 'input', {}))})
             if isinstance(message, ResultMessage):
                 metrics = {'usage': message.usage, 'cost_usd': message.total_cost_usd,
                            'duration_ms': message.duration_ms, 'api_ms': message.duration_api_ms,
