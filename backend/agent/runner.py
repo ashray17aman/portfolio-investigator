@@ -66,6 +66,13 @@ async def _run_agent(data, question, run_id, emit):
                     name = block.name.removeprefix('mcp__portfolio__')
                     tool_names[block.id] = name
                     emit({'type': 'tool_call', 'title': name, 'detail': block.input, 'call_id': block.id})
+                if getattr(block, 'tool_use_id', None):
+                    name = tool_names.get(block.tool_use_id, 'Tool')
+                    failed = bool(getattr(block, 'is_error', False))
+                    emit({'type': 'tool_result', 'title': name, 'detail': block.content,
+                          'failed': failed, 'call_id': block.tool_use_id})
+                    if failed:
+                        log_event('tool_error', run_id=run_id, tool=name, error_type='tool_result_error')
                 if getattr(block, 'name', None) == 'WebSearch':
                     trace.append({'id': str(len(trace) + 1), 'title': 'WebSearch', 'category': 'search', 'detail': str(getattr(block, 'input', {}))})
             if isinstance(message, ResultMessage):
