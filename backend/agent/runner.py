@@ -54,6 +54,19 @@ async def _run_agent(data, question, run_id, emit):
                 event = message.event
                 if event.get('type') == 'message_start':
                     emit({'type': 'status', 'title': 'Claude is working'})
+                block = event.get('content_block', {})
+                if event.get('type') == 'content_block_start' and block.get('type') == 'web_search_tool_result':
+                    content = block.get('content')
+                    failed = isinstance(content, dict)
+                    sources = [
+                        {key: row.get(key) for key in ('title', 'url')}
+                        for row in content or [] if isinstance(row, dict)
+                    ] if isinstance(content, list) else []
+                    emit({'type': 'tool_result', 'title': 'Web search result',
+                          'detail': {'error': content.get('error_code')} if failed else sources,
+                          'failed': failed, 'call_id': block.get('tool_use_id')})
+                    if failed:
+                        log_event('tool_error', run_id=run_id, tool='WebSearch', error_type='web_search_failed')
                 continue
             blocks = getattr(message, 'content', [])
             for block in blocks if isinstance(blocks, list) else []:
