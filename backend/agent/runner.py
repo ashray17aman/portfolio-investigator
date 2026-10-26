@@ -93,6 +93,7 @@ async def _run_agent(data, question, run_id, emit):
                            'duration_ms': message.duration_ms, 'api_ms': message.duration_api_ms,
                            'turns': message.num_turns, 'model': model}
                 log_event('finished', run_id=run_id, is_error=message.is_error, **metrics)
+                emit({'type': 'usage', **metrics})
                 if message.is_error:
                     raise RuntimeError(f'Claude investigation failed ({message.subtype}).')
                 answer = message.result or '\n\n'.join(pending_text)
