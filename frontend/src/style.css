@@ -225,3 +225,41 @@ footer {
     padding: 55px 0;
   }
 }
+/* Investigation page */
+form label {
+  display: block;
+  font-weight: 600;
+  margin: 22px 0 8px;
+}
+form .input {
+  margin-top: 0;
+}
+textarea {
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #d5dfd5;
+  border-radius: 6px;
+  resize: vertical;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 12px;
+}
+.primary {
+  background: #234d40;
+  color: white;
+  border: 0;
+  border-radius: 5px;
+  padding: 12px 18px;
+  font-weight: 600;
+}
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

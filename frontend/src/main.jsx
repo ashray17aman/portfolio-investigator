@@ -4,18 +4,19 @@ import './style.css';
 
 function App() {
   const [files, setFiles] = useState([]);
+  const [question, setQuestion] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
 
-  async function start() {
+  async function start(demo = false) {
     setResult(null);
     setError('');
     try {
-      const contents = await Promise.all(files.map(file => file.text()));
+      const contents = demo ? undefined : await Promise.all(files.map(file => file.text()));
       const response = await fetch('/api/investigate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ files: contents }),
+        body: JSON.stringify({ files: contents, demo, question }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'The investigation failed.');
@@ -35,7 +36,13 @@ function App() {
           <div className="input">
             <input id="portfolio-files" type="file" multiple accept=".csv,text/csv"
               onChange={event => setFiles(Array.from(event.target.files || []))} />
-            <button disabled={!files.length}>Analyze files</button>
+          </div>
+          <label htmlFor="investigation-question">Investigation question</label>
+          <textarea id="investigation-question" rows={3} maxLength={4000} value={question}
+            onChange={event => setQuestion(event.target.value)} />
+          <div className="actions">
+            <button className="primary" disabled={!files.length}>Analyze files</button>
+            <button type="button" className="link" onClick={() => void start(true)}>Explore with sample data</button>
           </div>
         </form>
         {error && <p role="alert" className="error">{error}</p>}
