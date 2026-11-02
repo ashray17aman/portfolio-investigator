@@ -5,12 +5,14 @@ import './style.css';
 function App() {
   const [files, setFiles] = useState([]);
   const [question, setQuestion] = useState('');
+  const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
 
   async function start(demo = false) {
     setResult(null);
     setError('');
+    setRunning(true);
     try {
       const contents = demo ? undefined : await Promise.all(files.map(file => file.text()));
       const response = await fetch('/api/investigate', {
@@ -23,6 +25,8 @@ function App() {
       setResult(payload);
     } catch (reason) {
       setError(reason.message);
+    } finally {
+      setRunning(false);
     }
   }
 
@@ -41,12 +45,13 @@ function App() {
           <textarea id="investigation-question" rows={3} maxLength={4000} value={question}
             onChange={event => setQuestion(event.target.value)} />
           <div className="actions">
-            <button className="primary" disabled={!files.length}>Analyze files</button>
-            <button type="button" className="link" onClick={() => void start(true)}>Explore with sample data</button>
+            <button className="primary" disabled={!files.length || running}>Analyze files</button>
+            <button type="button" className="link" disabled={running} onClick={() => void start(true)}>Explore with sample data</button>
           </div>
         </form>
         {error && <p role="alert" className="error">{error}</p>}
-        {result && <pre>{JSON.stringify(result, null, 2)}</pre>}
+        {running && <p role="status">Investigation in progress…</p>}
+        {result && <article aria-label="Analysis"><h2>Analysis</h2><pre>{result.report}</pre></article>}
       </section>
     </main>
   );
