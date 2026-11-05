@@ -19,20 +19,30 @@ export async function streamInvestigation(
       payload && typeof payload === 'object' && 'error' in payload ? payload.error : null;
     throw new Error(typeof error === 'string' ? error : 'Could not start the investigation.');
   }
-  if (!response.body) throw new Error('The backend did not return a response body.');
+  if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+    throw new Error('The backend did not return an investigation stream.');
+  }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
+  let dataLines: string[] = [];
+  function handleLine(line: string) {
+    if (line.startsWith('data:')) {
+      const data = line.slice(5);
+      dataLines.push(data.startsWith(' ') ? data.slice(1) : data);
+      return;
+    }
+    if (line !== '' || dataLines.length === 0) return;
+
+    const event = JSON.parse(dataLines.join('\n')) as WireEvent;
+    dataLines = [];
+    if (event.type === 'error') throw new Error(event.message);
+    onEvent(event);
+  }
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    buffer += value;
-    const records = buffer.split('\n\n');
-    buffer = records.pop() ?? '';
-    for (const record of records) {
-      if (!record.startsWith('data: ')) continue;
-      const event = JSON.parse(record.slice(6)) as WireEvent;
-      if (event.type === 'error') throw new Error(event.message);
-      onEvent(event);
-    }
+    const lines = (buffer + value).split('\n');
+    buffer = lines.pop() ?? '';
+    lines.forEach((line) => handleLine(line.replace(/\r$/, '')));
   }
 }
