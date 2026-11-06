@@ -25,6 +25,7 @@ export async function streamInvestigation(
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   let dataLines: string[] = [];
+  let completed = false;
   function handleLine(line: string) {
     if (line.startsWith('data:')) {
       const data = line.slice(5);
@@ -36,13 +37,20 @@ export async function streamInvestigation(
     const event = JSON.parse(dataLines.join('\n')) as WireEvent;
     dataLines = [];
     if (event.type === 'error') throw new Error(event.message);
+    if (event.type === 'complete') completed = true;
     onEvent(event);
   }
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const lines = (buffer + value).split('\n');
-    buffer = lines.pop() ?? '';
-    lines.forEach((line) => handleLine(line.replace(/\r$/, '')));
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = (buffer + value).split('\n');
+      buffer = lines.pop() ?? '';
+      lines.forEach((line) => handleLine(line.replace(/\r$/, '')));
+    }
+    if (!completed) throw new Error('The investigation stream ended before a report was received.');
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
 }
