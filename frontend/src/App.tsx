@@ -20,11 +20,13 @@ export function App() {
       if (!onAnalysisPage) {
         activeRequest.current?.abort();
         setFiles([]);
+        setRun((previous) => (previous?.status === 'running' ? null : previous));
       }
       setAnalysisPage(onAnalysisPage);
     }
     window.addEventListener('popstate', navigate);
     return () => {
+      activeRequest.current?.abort();
       window.removeEventListener('popstate', navigate);
     };
   }, []);
@@ -68,6 +70,8 @@ export function App() {
             : previous,
         );
       }
+    } finally {
+      if (activeRequest.current === controller) activeRequest.current = null;
     }
   }
 
