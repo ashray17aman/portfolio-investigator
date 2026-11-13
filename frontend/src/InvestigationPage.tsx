@@ -1,6 +1,17 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { InvestigationRun } from './investigationTypes';
+import { groupActivity } from './toolActivity';
+import type {
+  ActivityEvent,
+  InvestigationRun,
+  ProgressEvent,
+} from './investigationTypes';
+
+const activityLabels: Record<ProgressEvent['type'], string> = {
+  skill: 'Procedure loaded',
+  status: 'Progress',
+  message: 'Agent message',
+};
 
 function Markdown({ children }: { children: string }) {
   return (
@@ -9,6 +20,31 @@ function Markdown({ children }: { children: string }) {
         {children}
       </ReactMarkdown>
     </div>
+  );
+}
+
+function Activity({ events }: { events: ActivityEvent[] }) {
+  return (
+    <ol className="activity" aria-label="Agent activity">
+      {groupActivity(events).map((entry) => {
+        if (entry.type === 'tool') {
+          return (
+            <li key={entry.key}>
+              <strong>{entry.call?.title ?? entry.result?.title}</strong>
+            </li>
+          );
+        }
+        const { event } = entry;
+        return (
+          <li key={entry.key}>
+            <small>{activityLabels[event.type]}</small>
+            <strong>{event.title}</strong>
+            {event.type === 'message' && <Markdown>{event.detail}</Markdown>}
+            {event.type === 'skill' && <p>{event.detail}</p>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -33,15 +69,7 @@ export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
               <strong>You</strong>
               <p>{run.question}</p>
             </article>
-            <ol className="activity" aria-label="Agent activity">
-              {run.events.map((event, index) => (
-                <li key={index}>
-                  <strong>{event.title}</strong>
-                  {event.type === 'message' && <Markdown>{event.detail}</Markdown>}
-                  {event.type === 'skill' && <p>{event.detail}</p>}
-                </li>
-              ))}
-            </ol>
+            <Activity events={run.events} />
             {run.status === 'running' && (
               <p role="status" className="run-status">
                 Investigation in progress…
