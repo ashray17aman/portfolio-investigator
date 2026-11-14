@@ -1,6 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { groupActivity } from './toolActivity';
+import type { ToolActivity } from './toolActivity';
 import type {
   ActivityEvent,
   InvestigationRun,
@@ -23,14 +24,51 @@ function Markdown({ children }: { children: string }) {
   );
 }
 
-function Activity({ events }: { events: ActivityEvent[] }) {
+function ToolAccordion({ entry, running }: { entry: ToolActivity; running: boolean }) {
+  const { call, result } = entry;
+  const status = result?.failed
+    ? 'Failed'
+    : result
+      ? 'Completed'
+      : running
+        ? 'Awaiting response'
+        : 'Response unavailable';
+  return (
+    <details className="tool-accordion">
+      <summary>
+        <strong>{call?.title ?? result?.title}</strong>
+        <span className={result?.failed ? 'error' : 'tool-status'}>{status}</span>
+      </summary>
+      <dl>
+        <dt>Arguments</dt>
+        <dd>
+          {call?.detail == null ? (
+            <p>Arguments unavailable.</p>
+          ) : (
+            <pre>{JSON.stringify(call.detail)}</pre>
+          )}
+        </dd>
+        <dt>Response</dt>
+        <dd>
+          {result?.detail == null ? (
+            <p>{result ? 'No response body.' : `${status}.`}</p>
+          ) : (
+            <pre>{JSON.stringify(result.detail)}</pre>
+          )}
+        </dd>
+      </dl>
+    </details>
+  );
+}
+
+function Activity({ events, running }: { events: ActivityEvent[]; running: boolean }) {
   return (
     <ol className="activity" aria-label="Agent activity">
       {groupActivity(events).map((entry) => {
         if (entry.type === 'tool') {
           return (
             <li key={entry.key}>
-              <strong>{entry.call?.title ?? entry.result?.title}</strong>
+              <ToolAccordion entry={entry} running={running} />
             </li>
           );
         }
@@ -69,7 +107,7 @@ export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
               <strong>You</strong>
               <p>{run.question}</p>
             </article>
-            <Activity events={run.events} />
+            <Activity events={run.events} running={run.status === 'running'} />
             {run.status === 'running' && (
               <p role="status" className="run-status">
                 Investigation in progress…
