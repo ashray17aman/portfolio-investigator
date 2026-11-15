@@ -24,6 +24,25 @@ function Markdown({ children }: { children: string }) {
   );
 }
 
+function isTextBlock(value: unknown): value is { type: 'text'; text: string } {
+  return (
+    value != null &&
+    typeof value === 'object' &&
+    'type' in value &&
+    value.type === 'text' &&
+    'text' in value &&
+    typeof value.text === 'string'
+  );
+}
+
+function showDetails(detail: unknown) {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail.every(isTextBlock)) {
+    return detail.map((block) => block.text).join('\n\n');
+  }
+  return JSON.stringify(detail, null, 2);
+}
+
 function ToolAccordion({ entry, running }: { entry: ToolActivity; running: boolean }) {
   const { call, result } = entry;
   const status = result?.failed
@@ -45,7 +64,7 @@ function ToolAccordion({ entry, running }: { entry: ToolActivity; running: boole
           {call?.detail == null ? (
             <p>Arguments unavailable.</p>
           ) : (
-            <pre>{JSON.stringify(call.detail)}</pre>
+            <pre>{showDetails(call.detail)}</pre>
           )}
         </dd>
         <dt>Response</dt>
@@ -53,7 +72,7 @@ function ToolAccordion({ entry, running }: { entry: ToolActivity; running: boole
           {result?.detail == null ? (
             <p>{result ? 'No response body.' : `${status}.`}</p>
           ) : (
-            <pre>{JSON.stringify(result.detail)}</pre>
+            <pre>{showDetails(result.detail)}</pre>
           )}
         </dd>
       </dl>
