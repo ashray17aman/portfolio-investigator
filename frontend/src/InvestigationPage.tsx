@@ -6,6 +6,7 @@ import type {
   ActivityEvent,
   InvestigationRun,
   ProgressEvent,
+  RunMetrics,
 } from './investigationTypes';
 
 const activityLabels: Record<ProgressEvent['type'], string> = {
@@ -105,6 +106,48 @@ function Activity({ events, running }: { events: ActivityEvent[]; running: boole
   );
 }
 
+function Usage({ metrics }: { metrics?: RunMetrics }) {
+  const usage = metrics?.usage;
+  const count = (value?: number) => (value == null ? 'Unavailable' : value.toLocaleString());
+  return (
+    <section className="run-section">
+      <h2>Usage and cost</h2>
+      <dl className="metrics">
+        <div>
+          <dt>Input tokens</dt>
+          <dd>{count(usage?.input_tokens)}</dd>
+        </div>
+        <div>
+          <dt>Output tokens</dt>
+          <dd>{count(usage?.output_tokens)}</dd>
+        </div>
+        <div>
+          <dt>Cache read tokens</dt>
+          <dd>{count(usage?.cache_read_input_tokens)}</dd>
+        </div>
+        <div>
+          <dt>Cache write tokens</dt>
+          <dd>{count(usage?.cache_creation_input_tokens)}</dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd>
+            {metrics?.duration_ms == null
+              ? 'Unavailable'
+              : `${(metrics.duration_ms / 1000).toFixed(1)} s`}
+          </dd>
+        </div>
+        <div>
+          <dt>SDK-reported cost</dt>
+          <dd>
+            {metrics?.cost_usd == null ? 'Unavailable' : `USD ${metrics.cost_usd.toFixed(6)}`}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 type InvestigationPageProps = { run: InvestigationRun | null; onBack: () => void };
 
 export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
@@ -138,6 +181,11 @@ export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
               </p>
             )}
           </section>
+          {run.status !== 'running' && (
+            <Usage
+              metrics={run.metrics ?? (run.status === 'complete' ? run.result.metrics : undefined)}
+            />
+          )}
           {run.status === 'complete' && (
             <section className="run-section report">
               <h2>Analysis</h2>
