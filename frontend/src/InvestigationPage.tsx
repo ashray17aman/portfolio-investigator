@@ -4,6 +4,7 @@ import { groupActivity } from './toolActivity';
 import type { ToolActivity } from './toolActivity';
 import type {
   ActivityEvent,
+  InvestigationResult,
   InvestigationRun,
   ProgressEvent,
   RunMetrics,
@@ -148,6 +149,52 @@ function Usage({ metrics }: { metrics?: RunMetrics }) {
   );
 }
 
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+function SourceCalculations({ result }: { result: InvestigationResult }) {
+  return (
+    <details className="markdown">
+      <summary>View backend calculations</summary>
+      <table>
+        <thead>
+          <tr>
+            <th>Snapshot date</th>
+            <th>Holdings value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.totals.map((row) => (
+            <tr key={row.date}>
+              <td>{row.date}</td>
+              <td>{inr.format(row.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Holding value changes from {result.period[0]} to {result.period[1]}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Holding</th>
+            <th>Value change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.changes.map((row) => (
+            <tr key={row.symbol}>
+              <td>{row.symbol}</td>
+              <td>{inr.format(row.change)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{result.quality}</p>
+    </details>
+  );
+}
+
 type InvestigationPageProps = { run: InvestigationRun | null; onBack: () => void };
 
 export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
@@ -189,6 +236,7 @@ export function InvestigationPage({ run, onBack }: InvestigationPageProps) {
           {run.status === 'complete' && (
             <section className="run-section report">
               <h2>Analysis</h2>
+              <SourceCalculations result={run.result} />
               <Markdown>{run.result.report}</Markdown>
             </section>
           )}
