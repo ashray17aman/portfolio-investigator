@@ -263,3 +263,108 @@ textarea {
   opacity: 0.5;
   cursor: default;
 }
+.investigation {
+  max-width: 900px;
+  margin: 22px auto 45px;
+}
+.investigation h1 {
+  font-size: clamp(36px, 5vw, 58px);
+}
+.run-section {
+  padding: 25px 0;
+  border-bottom: 1px solid #d8ded4;
+}
+.question,
+.activity li,
+.metrics > div {
+  background: #fff;
+  border: 1px solid #d8ded4;
+  border-radius: 6px;
+  padding: 14px 17px;
+}
+.question p,
+.activity li > p {
+  margin: 7px 0 0;
+}
+.activity {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+.activity small {
+  display: block;
+  margin-bottom: 4px;
+  color: #536b61;
+}
+.activity summary {
+  cursor: pointer;
+}
+.tool-accordion summary strong {
+  margin-right: 12px;
+}
+.tool-accordion summary span {
+  font-size: 0.85rem;
+}
+.tool-status {
+  color: #536b61;
+}
+.tool-accordion dt {
+  font-weight: 600;
+}
+.tool-accordion dd {
+  margin: 6px 0 16px;
+}
+.activity pre,
+.markdown pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 25rem;
+  overflow: auto;
+  background: #edf1ea;
+  padding: 12px;
+}
+.run-status {
+  color: #426d5a;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.metrics dt {
+  font-size: 0.85rem;
+  color: #536b61;
+}
+.metrics dd {
+  margin: 5px 0 0;
+  font-weight: 700;
+}
+.markdown {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.markdown h2 {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 1.6rem;
+}
+.markdown table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.markdown th,
+.markdown td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #d8ded4;
+}
+.markdown th {
+  color: #234d40;
+  background: #e8eee4;
+}
+.markdown a {
+  color: #285e49;
+}
