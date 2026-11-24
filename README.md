@@ -27,8 +27,32 @@ Choose **Explore with sample data** to investigate five years of synthetic holdi
 | Portfolio tools | [MCP tools](backend/agent/tools.py), [snapshot analysis](backend/analysis.py), and [annual valuation](backend/annual_values.py) |
 | Demo | [Five annual CSVs](sample-dataset/) and a [small two-snapshot CSV](sample-data/portfolio.csv) |
 
-Run `python backend/eval.py` to check the prototype against the JSON fixture.
-The CSV fixture shows the corresponding column layout for file imports.
+## Run locally
 
-Start the local API with `python backend/server.py`. The `/api/investigate`
-endpoint accepts a JSON body with CSV text in `files`, or `demo: true`.
+Use Python 3.10+, Node.js 22.13+ or 24+, and an Anthropic API key. The commands below use PowerShell from the repository root. On Windows, the Claude SDK also needs Git Bash. If the SDK cannot find it, set `CLAUDE_CODE_GIT_BASH_PATH` to your Git Bash executable before starting the backend.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+```
+
+Set `ANTHROPIC_API_KEY` in `backend/.env`, then start the backend. The example file provides a configurable `CLAUDE_MODEL`. Environment variables take precedence over the file. Investigations use API credits.
+
+```powershell
+.\.venv\Scripts\python.exe backend\server.py
+```
+
+In a second terminal, start the frontend and open the local URL printed by Vite.
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+## Data and interpretation
+
+- Changes in snapshot value can include trades. The annual valuation tool calculates XIRR only when complete external cash flows and cash-inclusive valuations are supplied. The demo omits those inputs.
+- The prototype uses prices supplied in the CSV. Historical price retrieval, corporate-action adjustments, and independent verification of web citations are outside the current scope.
+- The app holds uploaded files and results in memory and sends portfolio details to Anthropic during the investigation. Use the synthetic demo for a walkthrough. Local run logs can contain submitted questions, run status, and usage metadata. Git ignores `backend/.env` and `backend/logs/`.
