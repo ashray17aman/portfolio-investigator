@@ -51,6 +51,27 @@ npm ci
 npm run dev
 ```
 
+## CSV format
+
+Upload 1–10 files, each up to 1 MB and 5,000 rows. Include at least two snapshot dates across the upload. This example contains the required columns.
+
+```csv
+snapshot_date,symbol,quantity,reported_market_price,currency
+2025-03-31,AUTOCO,100,600,INR
+2026-03-31,AUTOCO,100,420,INR
+```
+
+For files that mix holdings and trades, use `record_type` values `HOLDING` and `TRANSACTION`. Transaction rows use `date`, `type`, `symbol`, `quantity`, `price`, and `currency`. See the [annual fixtures](sample-dataset/) for a working example.
+
+## Checks and AI evaluation
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s backend
+.\.venv\Scripts\python.exe backend\eval.py
+```
+
+The default evaluation checks portfolio totals and the largest change without calling Claude. Add `--model` to `backend/eval.py` to run a live investigation and a separate model grader using API credits. The grader provides advisory feedback. From `frontend/`, run `npm run build`, `npm run lint`, or `npm run format:check`.
+
 ## Data and interpretation
 
 - Changes in snapshot value can include trades. The annual valuation tool calculates XIRR only when complete external cash flows and cash-inclusive valuations are supplied. The demo omits those inputs.
